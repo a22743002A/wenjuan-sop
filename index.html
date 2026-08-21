@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0d1117">
+<title>問券開發 SOP V4.1</title>
+<style>
+:root{--bg:#0d1117;--card:#151b23;--card2:#1c2430;--line:#2a3441;--text:#f7f8fa;--muted:#96a2b2;--gold:#f0c96b;--green:#7ee2a8;--red:#ff8a8a}
+*{box-sizing:border-box}body{margin:0;min-height:100dvh;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans TC",sans-serif;display:flex;justify-content:center}
+.app{width:100%;max-width:540px;padding:calc(16px + env(safe-area-inset-top)) 16px calc(25px + env(safe-area-inset-bottom))}
+.top{display:flex;justify-content:space-between;align-items:center}.brand{color:var(--gold);font-size:13px;font-weight:900;letter-spacing:.1em}.state{font-size:12px;color:var(--muted)}
+.bar{height:5px;background:#202833;border-radius:999px;overflow:hidden;margin:14px 0 22px}.bar div{height:100%;background:var(--gold);transition:.2s}
+.kicker{color:var(--gold);font-size:12px;font-weight:900;letter-spacing:.08em;margin-bottom:8px}h1{font-size:27px;line-height:1.25;margin:0 0 17px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px;margin-bottom:15px}
+.label{color:var(--muted);font-size:12px;font-weight:900;letter-spacing:.07em;margin-bottom:8px}.script{font-size:19px;line-height:1.65;font-weight:700;white-space:pre-wrap}
+.note{font-size:14px;line-height:1.55;color:var(--green);margin-top:12px;white-space:pre-wrap}.warning{color:var(--red)}
+.copy{width:100%;border:0;background:var(--gold);color:#18140b;border-radius:14px;padding:13px;margin-top:14px;font-weight:900;font-size:15px}
+.choices{display:grid;gap:10px}.choice{width:100%;border:1px solid var(--line);background:var(--card2);color:var(--text);border-radius:16px;padding:15px 14px;text-align:left;display:flex;gap:11px;font-size:16px;font-weight:800}
+.choice:active{transform:scale(.985)}.n{flex:0 0 30px;height:30px;border-radius:9px;background:#26313e;color:var(--gold);display:flex;align-items:center;justify-content:center;font-size:13px}
+.actions{display:flex;gap:10px;margin-top:18px}.secondary{flex:1;border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:14px;padding:13px;font-weight:800}.secondary:disabled{opacity:.35}
+.badges{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:15px}.badge{font-size:11px;background:#18212b;border:1px solid var(--line);color:var(--muted);border-radius:999px;padding:6px 9px}.badge.on{color:var(--green)}
+.toast{display:none;text-align:center;color:var(--green);font-size:13px;margin-top:9px}.end{font-size:19px;line-height:1.6;font-weight:750;white-space:pre-wrap}.foot{text-align:center;color:var(--muted);font-size:11px;margin-top:14px}
+</style>
+
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="問券開發">
+</head>
+<body>
+<main class="app">
+<div class="top"><div class="brand">問券開發 SOP · V4.1</div><div class="state" id="step"></div></div>
+<div class="bar"><div id="bar"></div></div>
+<div id="badges" class="badges"></div>
+<section id="screen"></section>
+<div class="actions"><button class="secondary" id="back" onclick="goBack()">← 上一步</button><button class="secondary" onclick="restart()">重新開始</button></div>
+<div class="foot">記住已講過的內容｜疑慮最多處理 2 次｜明確拒絕直接下車</div>
+</main>
+
+<script>
+const SCRIPTS={
+ purpose:"因為我現在的工作是在呈祥保險經紀人學習投資理財這塊，目前工作內容是每週要完成20張問券，公司才會給我獎金 目前14張",
+ ask:"我身邊北部的朋友都幫我寫的差不多了，目前還差6張🥺🥺～\n可以請你也幫我寫一張嗎？\n麻煩你15分鐘左右 再請您喝咖啡\n🥺🥺",
+ survey:"就是跟國人投保勞保有相關的資訊做一些的市場的調查跟宣傳\n可以知道勞保對我們現在跟未來的幫助是什麼？\n\n但主要是我要完成20張問券的任務😃😃😃",
+ online:"不好意思，我們公司規定一定要實體問券，我去找你就好，15分鐘可以結束，麻煩你了～",
+ noSell:"你放心啦😂 我們主要不是為了推銷在填寫問券，主要是分享勞保跟我們的關聯，也可以順便讓你更了解。\n當然你要幫我介紹我會很開心😃",
+ quick:"而且真的不用很久，大概15分鐘就可以，我直接去你方便的地方找你，不會耽誤你太多時間～",
+ relationship:"而且我們也真的很久沒見了😂 就當順便喝個咖啡聊一下啦～",
+ lottery:"可以幫我寫一下嗎？🥺\n而且我們寫這個問券就可以摸彩抽獎，最大獎是日本來回機票，感覺你有可能會抽到欸！！\n還有現金獎跟咖啡卷😂",
+ invite:"約你下班的地方或是家裡附近的咖啡廳就可以了這樣你比較方便，你下週一下午14:00 還是16:00比較有空？",
+ exit:"沒事，我知道你比較忙～我再找人幫我寫就好，謝謝你唷！\n對了你最近是不是..."
+};
+
+let st={
+ node:"start",history:[],purpose:false,asked:false,
+ handled:0,used:{sell:false,time:false,relationship:false,lottery:false},
+ lastScript:""
+};
+try{const x=JSON.parse(localStorage.getItem("sopV4"));if(x)st=x}catch(e){}
+
+function snapshot(){return JSON.parse(JSON.stringify(st))}
+function save(){localStorage.setItem("sopV4",JSON.stringify(st))}
+function esc(x){return String(x).replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#039;"}[m]))}
+
+function setNode(n){st.history.push(snapshot());st.node=n;save();render();window.scrollTo({top:0,behavior:"smooth"})}
+function markAnd(n,key){if(key)st.used[key]=true;setNode(n)}
+function handleConcern(key,next){
+ if(!st.used[key]){st.used[key]=true;st.handled++}
+ if(st.handled>2){st.handled=2;setNode("exit");return}
+ setNode(next)
+}
+
+function nextSilent(){
+ // If purpose has not yet been explained, silence is not counted as objection handling.
+ if(!st.purpose){setNode("silentPurpose");return}
+ // After the person knows the purpose, use at most two different unused angles.
+ if(st.handled>=2){setNode("exit");return}
+ if(!st.used.sell){handleConcern("sell","proactiveSell");return}
+ if(!st.used.time){handleConcern("time","proactiveTime");return}
+ if(!st.used.relationship){handleConcern("relationship","proactiveRelationship");return}
+ if(!st.used.lottery){handleConcern("lottery","proactiveLottery");return}
+ setNode("exit")
+}
+
+let currentOptions=[];
+function options(arr){
+ currentOptions=arr;
+ return `<div class="label">對方現在的狀況</div><div class="choices">`+
+ arr.map((o,i)=>`<button class="choice" type="button" data-option="${i}"><span class="n">${i+1}</span><span>${esc(o.text)}</span></button>`).join("")+
+ `</div>`
+}
+function bindChoiceButtons(){
+ document.querySelectorAll(".choice[data-option]").forEach(btn=>{
+   btn.addEventListener("click",()=>{
+     const idx=Number(btn.dataset.option);
+     const option=currentOptions[idx];
+     if(!option||!option.act)return;
+     try{ Function(option.act)(); }
+     catch(err){ console.error("Option failed", option, err); alert("這個選項發生錯誤，請重新開始後再試一次。"); }
+   });
+ });
+}
+function card(script,note=""){
+ st.lastScript=script||"";
+ return `<div class="card"><div class="label">新人直接傳這句</div><div class="script" id="copyText">${esc(script)}</div>${note?`<div class="note">${esc(note)}</div>`:""}<button class="copy" onclick="copyText()">複製這段話術</button><div class="toast" id="toast">已複製</div></div>`
+}
+function page(title,script,note,opts){
+ return `<div class="kicker">目前 STEP</div><h1>${esc(title)}</h1>`+(script?card(script,note):"")+(opts?options(opts):"")
+}
+
+function commonAfterAsk(){
+ return [
+ {text:"答應／有意願",act:`setNode("invite")`},
+ {text:"這個問券在寫什麼？",act:`setNode("survey")`},
+ {text:"能線上問券嗎？",act:`handleConcern("time","online")`},
+ {text:"你會推銷我嗎？",act:`handleConcern("sell","sell")`},
+ {text:"已讀不回",act:`nextSilent()`},
+ {text:"不讀不回",act:`setNode("unread")`},
+ {text:"明確拒絕，沒有可解決理由",act:`setNode("exit")`}
+ ]
+}
+
+function render(){
+ currentOptions=[];
+ document.getElementById("step").textContent=`STEP ${st.history.length+1}`;
+ document.getElementById("bar").style.width=Math.min(100,10+st.history.length*9)+"%";
+ document.getElementById("back").disabled=!st.history.length;
+ document.getElementById("badges").innerHTML=
+ `<span class="badge ${st.purpose?"on":""}">目的 ${st.purpose?"✓":"—"}</span>`+
+ `<span class="badge ${st.used.sell?"on":""}">不推銷 ${st.used.sell?"✓":"—"}</span>`+
+ `<span class="badge ${st.used.time?"on":""}">時間短 ${st.used.time?"✓":"—"}</span>`+
+ `<span class="badge">疑慮 ${st.handled}/2</span>`;
+
+ let h="";
+ switch(st.node){
+ case "start":
+  h=page("開場","哈嘍～在忙嗎？😃有事想問你一下","傳完先等對方回覆",[
+   {text:"對方有回覆",act:`setNode("purpose")`},
+   {text:"已讀不回超過 1 小時",act:`nextSilent()`},
+   {text:"不讀不回超過半天",act:`setNode("unreadOpening")`},
+   {text:"亂回／你被盜嗎？／直銷嗎？",act:`setNode("purpose")`}
+  ]);break;
+
+ case "purpose":
+  st.purpose=true;
+  h=page("說明目前任務",SCRIPTS.purpose,"",[
+   {text:"已傳送，繼續",act:`setNode("ask")`}
+  ]);break;
+
+ case "ask":
+  st.asked=true;
+  h=page("請對方幫忙",SCRIPTS.ask,"接下來依照對方實際反應選擇",commonAfterAsk());break;
+
+ case "silentPurpose":
+  st.purpose=true;st.asked=true;
+  h=page("開場已讀不回｜超過 1 小時",SCRIPTS.purpose+"\n\n"+SCRIPTS.ask,"第一次連目的都還沒講，不算疑慮處理。直接把來意說清楚。",commonAfterAsk());break;
+
+ case "unreadOpening":
+  h=page("開場不讀不回｜超過半天","👋🙂","只傳一個友善招手貼圖。",[
+   {text:"對方有回覆",act:`setNode("purpose")`},
+   {text:"後來已讀但沒回",act:`nextSilent()`},
+   {text:"仍然不讀不回",act:`setNode("exit")`}
+  ]);break;
+
+ case "survey":
+  h=page("對方問：問券在寫什麼？",SCRIPTS.survey,"回答完回到邀約，不重複前面已講過的內容。",commonAfterAsk());break;
+
+ case "online":
+  h=page("對方問：能線上嗎？",SCRIPTS.online,`這算一次可解決疑慮，目前 ${st.handled}/2 次。`,commonAfterAsk());break;
+
+ case "sell":
+  h=page("對方問：會推銷我嗎？",SCRIPTS.noSell,`這算一次可解決疑慮，目前 ${st.handled}/2 次。`,commonAfterAsk());break;
+
+ case "proactiveSell":
+  h=page("再次已讀不回｜主動解除「怕被推銷」",SCRIPTS.noSell,`不重複邀請，改處理可能沒說出口的疑慮。目前 ${st.handled}/2 次。`,commonAfterAsk());break;
+
+ case "proactiveTime":
+  h=page("再次已讀不回｜主動解除「怕麻煩」",SCRIPTS.quick,`換一個角度處理，不重複上一句。目前 ${st.handled}/2 次。`,commonAfterAsk());break;
+
+ case "proactiveRelationship":
+  h=page("再次已讀不回｜從關係切入",SCRIPTS.relationship,`目前 ${st.handled}/2 次。`,commonAfterAsk());break;
+
+ case "proactiveLottery":
+  h=page("再次已讀不回｜補充誘因",SCRIPTS.lottery,`目前 ${st.handled}/2 次。`,commonAfterAsk());break;
+
+ case "unread":
+  h=page("知道問券後不讀不回｜超過半天","👋🙂","先用友善貼圖提醒，不立刻堆訊息。",[
+   {text:"對方有回覆",act:`setNode("ask")`},
+   {text:"後來已讀但沒回",act:`nextSilent()`},
+   {text:"仍然不讀不回",act:`setNode("exit")`}
+  ]);break;
+
+ case "invite":
+  h=page("約時間地點",SCRIPTS.invite,"",[
+   {text:"對方確認時間",act:`setNode("done")`},
+   {text:"已讀不回",act:`nextSilent()`},
+   {text:"明確拒絕，沒有可解決理由",act:`setNode("exit")`},
+   {text:"你會推銷我嗎？",act:`handleConcern("sell","sell")`},
+   {text:"覺得麻煩／沒時間",act:`handleConcern("time","proactiveTime")`}
+  ]);break;
+
+ case "exit":
+  h=page("下車｜轉成關係增溫",SCRIPTS.exit,"🛑 停止談問券，不再處理反對問題。\n去看他的 IG 動態／貼文，找真實話題接「對了你最近是不是……」，回到朋友聊天。",[
+   {text:"已傳送，去 IG 找話題",act:`setNode("warmDone")`},
+   {text:"對方突然願意幫忙",act:`setNode("invite")`}
+  ]);break;
+
+ case "done":
+  h=`<div class="kicker">完成</div><h1>成功進入約訪</h1><div class="card"><div class="end">已確認時間，這一輪問券開發完成。</div></div>`;break;
+
+ case "warmDone":
+  h=`<div class="kicker">完成</div><h1>轉為關係維護</h1><div class="card"><div class="end">今天不再追問券。\n\n接下來只做自然聊天、IG 互動與關係增溫。</div></div>`;break;
+ }
+ document.getElementById("screen").innerHTML=h;bindChoiceButtons();save()
+}
+
+function goBack(){if(!st.history.length)return;const prev=st.history.pop();st=prev;save();render();window.scrollTo({top:0,behavior:"smooth"})}
+function restart(){st={node:"start",history:[],purpose:false,asked:false,handled:0,used:{sell:false,time:false,relationship:false,lottery:false},lastScript:""};save();render()}
+async function copyText(){const el=document.getElementById("copyText");if(!el)return;try{await navigator.clipboard.writeText(el.innerText)}catch(e){const t=document.createElement("textarea");t.value=el.innerText;document.body.appendChild(t);t.select();document.execCommand("copy");t.remove()}const x=document.getElementById("toast");if(x){x.style.display="block";setTimeout(()=>x.style.display="none",1000)}}
+render();
+</script>
+
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('./service-worker.js').catch(()=>{}));
+}
+</script>
+</body>
+</html>
